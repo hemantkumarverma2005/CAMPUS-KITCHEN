@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Campus Nights API Demo</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 960px; margin: 24px auto; padding: 0 16px; background: #0f172a; color: #e2e8f0; }
+  h1 { font-size: 1.5rem; margin-bottom: 4px; }
+  .sub { color: #94a3b8; margin-bottom: 20px; font-size: 0.9rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px; }
+  .card h3 { margin: 0 0 10px; font-size: 0.95rem; color: #38bdf8; }
+  label { display: block; font-size: 0.8rem; color: #94a3b8; margin-top: 8px; }
+  input, textarea { width: 100%; box-sizing: border-box; margin-top: 4px; padding: 7px 9px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; font-family: monospace; font-size: 0.82rem; }
+  textarea { min-height: 76px; resize: vertical; }
+  button { margin-top: 10px; padding: 7px 12px; border: none; border-radius: 6px; background: #2563eb; color: #fff; font-weight: 600; cursor: pointer; font-size: 0.82rem; }
+  button:hover { background: #1d4ed8; }
+  pre { background: #020617; border: 1px solid #334155; border-radius: 8px; padding: 12px; overflow-x: auto; font-size: 0.82rem; color: #a7f3d0; min-height: 120px; white-space: pre-wrap; }
+  .status { font-size: 0.85rem; margin-bottom: 6px; font-weight: 600; }
+</style>
+</head>
+<body>
+  <h1>Campus Nights — API Visual Tester</h1>
+  <div class="sub">Connected to <code>http://127.0.0.1:8080</code> (adjust Base URL if needed)</div>
+
+  <div class="card" style="margin-bottom: 16px;">
+    <h3>Connection & API Keys</h3>
+    <div class="grid">
+      <div><label>Base URL</label><input id="base" value="http://127.0.0.1:8080" /></div>
+      <div><label>Admin Key</label><input id="kAdmin" placeholder="ADMIN_KEY (16+ chars)" /></div>
+      <div><label>Captain Key</label><input id="kCaptain" placeholder="CAPTAIN_KEY (16+ chars)" /></div>
+      <div><label>Student Key</label><input id="kStudent" placeholder="STUDENT_KEY (16+ chars)" /></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>1. Create Kitchen (Admin)</h3>
+      <textarea id="bKitchen">{"name":"Night Bites","market":"Central"}</textarea>
+      <button onclick="call('POST','/kitchens','kAdmin','bKitchen')">POST /kitchens</button>
+    </div>
+
+    <div class="card">
+      <h3>2. Create Wave (Admin)</h3>
+      <textarea id="bWave">{"hostel":"H1","capacity":10,"cutoff":1797672000}</textarea>
+      <button onclick="call('POST','/waves','kAdmin','bWave')">POST /waves</button>
+    </div>
+
+    <div class="card">
+      <h3>3. Read Wave (Any Role)</h3>
+      <label>Wave ID</label><input id="waveId" value="1" />
+      <button onclick="call('GET','/waves/'+val('waveId'),'kStudent')">GET /waves/{id}</button>
+    </div>
+
+    <div class="card">
+      <h3>4. Place Order (Student)</h3>
+      <textarea id="bOrder">{"student_id":"S101","items":[{"kitchen_id":1,"name":"Rolls","price_paise":10000,"qty":2}]}</textarea>
+      <button onclick="call('POST','/waves/'+val('waveId')+'/orders','kStudent','bOrder')">POST /waves/{id}/orders</button>
+    </div>
+
+    <div class="card">
+      <h3>5. Lock Wave & Trips</h3>
+      <button onclick="call('POST','/waves/'+val('waveId')+'/lock','kAdmin')">POST /waves/{id}/lock</button>
+      <button onclick="call('GET','/waves/'+val('waveId')+'/trips','kCaptain')">GET /waves/{id}/trips</button>
+      <button onclick="call('GET','/waves/'+val('waveId')+'/economics','kAdmin')">GET /waves/{id}/economics</button>
+    </div>
+
+    <div class="card">
+      <h3>6. Handover Order (Captain)</h3>
+      <label>Order ID</label><input id="orderId" value="1" />
+      <textarea id="bHandover">{"code":"REPLACE_WITH_CODE"}</textarea>
+      <button onclick="call('POST','/orders/'+val('orderId')+'/handover','kCaptain','bHandover')">POST /orders/{id}/handover</button>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top: 16px;">
+    <div class="status" id="status">Response Output</div>
+    <pre id="out">Click any button above to call an endpoint...</pre>
+  </div>
+
+<script>
+const val = id => document.getElementById(id).value.trim();
+
+async function call(method, path, keyId, bodyId) {
+  const statusEl = document.getElementById('status');
+  const outEl = document.getElementById('out');
+  statusEl.textContent = `${method} ${path} ...`;
+  outEl.textContent = 'Sending request...';
+
+  const opts = {
+    method,
+    headers: { 'X-API-Key': val(keyId) }
+  };
+  if (bodyId) {
+    opts.headers['Content-Type'] = 'application/json';
+    opts.body = document.getElementById(bodyId).value;
+  }
+
+  try {
+    const res = await fetch(val('base') + path, opts);
+    const text = await res.text();
+    let pretty = text;
+    try { pretty = JSON.stringify(JSON.parse(text), null, 2); } catch {}
+    statusEl.textContent = `${method} ${path} — HTTP ${res.status} ${res.statusText}`;
+    outEl.textContent = pretty;
+  } catch (err) {
+    statusEl.textContent = `${method} ${path} — Network / CORS Error`;
+    outEl.textContent = err.message;
+  }
+}
+</script>
+</body>
+</html>
