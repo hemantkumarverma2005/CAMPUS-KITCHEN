@@ -1,0 +1,30 @@
+# Local secrets & key loader scripts
+pass.ps1
+start.ps1
+load-keys.ps1
+.env
+.env.*
+
+# SQLite databases (including WAL / shared memory files)
+campus.db
+campus.db-shm
+campus.db-wal
+*.db
+*.sqlite
+*.sqlite3
+
+# Python cache & bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE & OS clutter
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
